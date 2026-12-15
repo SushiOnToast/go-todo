@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"strings"
 
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
@@ -23,13 +24,26 @@ type model struct {
 
 // styles
 var (
-	containerStyle = lipgloss.NewStyle().BorderStyle(lipgloss.RoundedBorder()).BorderForeground(lipgloss.Color("#80abc7")).Padding(4)
-	taskStyle      = lipgloss.NewStyle().Foreground(lipgloss.Color("#d9d4c5"))
+	containerStyle      = lipgloss.NewStyle().BorderStyle(lipgloss.RoundedBorder()).BorderForeground(lipgloss.Color("#80abc7")).Padding(4)
+	taskStyle           = lipgloss.NewStyle().Foreground(lipgloss.Color("#d9d4c5"))
+	selectedStyle       = lipgloss.NewStyle().Foreground(lipgloss.Color("#80abc7"))
+	titleStyle          = lipgloss.NewStyle().Foreground(lipgloss.Color("#80abc7")).Bold(true).Underline(true)
+	titleContainerStyle = lipgloss.NewStyle().Align(lipgloss.Center).Width(40).PaddingBottom(1)
+	completedStyle      = lipgloss.NewStyle().Foreground(lipgloss.Color("#165677")).Strikethrough(true)
+	exitTextStyle       = lipgloss.NewStyle().Foreground(lipgloss.Color("#165677")).Align(lipgloss.Center).Width(40).PaddingTop(1)
 )
 
 func initialModel() model {
 	ti := textinput.New()
 	ti.Placeholder = "Enter New Task"
+	ti.Prompt = "✿ "
+
+	styles := ti.Styles()
+	styles.Focused.Text = selectedStyle
+	styles.Focused.Prompt = selectedStyle
+	styles.Focused.Placeholder = selectedStyle.Faint(true)
+
+	ti.SetStyles(styles)
 	ti.SetVirtualCursor(false)
 	ti.Focus()
 
@@ -79,11 +93,14 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		case "d":
 			if m.cursor > 0 {
-				m.tasks = append(m.tasks[:m.cursor-1], m.tasks[m.cursor:]...)
-				m.cursor--
+				if len(m.tasks) > 1 {
+					m.tasks = append(m.tasks[:m.cursor-1], m.tasks[m.cursor:]...)
+					m.cursor--
+				}
+
 			}
 		case "enter":
-			if m.cursor == 0 {
+			if m.cursor == 0 && strings.TrimSpace(m.textInput.Value()) != "" {
 				m.tasks = append(m.tasks, task{m.textInput.Value(), false})
 				m.textInput.SetValue("")
 				m.textInput.Placeholder = "Enter New Task"
@@ -103,24 +120,31 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 func (m model) View() tea.View {
 	s := ""
+	style := taskStyle
 	for i, task := range m.tasks {
+		style = taskStyle
 		c := " "
 		if m.cursor == i+1 {
-			c = ">"
+			c = "✧"
+			style = selectedStyle
 		}
 		mark := "[ ]"
 		if task.marked {
-			mark = "[x]"
+			mark = "[✓]"
+			style = completedStyle
 		}
-		s += fmt.Sprintf("\n%s %s %s", c, mark, task.title)
+		taskText := style.Render(fmt.Sprintf("%s %s", mark, task.title))
+		s += fmt.Sprintf("\n%s %s", selectedStyle.Render(c), taskText)
 	}
+
+	titleText := selectedStyle.Render("✧.* ") + titleStyle.Render("MY TODO LIST") + selectedStyle.Render(" *.✧")
 
 	content := lipgloss.JoinVertical(
 		lipgloss.Left,
-		"MY TODO LIST",
+		titleContainerStyle.Render(titleText),
 		m.textInput.View(),
 		s,
-		"\nPress CTRL+C to EXIT",
+		exitTextStyle.Render("\nPress CTRL+C to EXIT"),
 	)
 	v := tea.NewView(containerStyle.Render(content))
 	v.AltScreen = true
