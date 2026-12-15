@@ -122,7 +122,9 @@ func (m model) View() tea.View {
 		s,
 		"\nPress CTRL+C to EXIT",
 	)
-	return tea.NewView(containerStyle.Render(content))
+	v := tea.NewView(containerStyle.Render(content))
+	v.AltScreen = true
+	return v
 }
 
 func main() {
