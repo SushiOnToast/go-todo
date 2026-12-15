@@ -6,6 +6,7 @@ import (
 
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 )
 
 type task struct {
@@ -20,9 +21,15 @@ type model struct {
 	cursor    int
 }
 
+// styles
+var (
+	containerStyle = lipgloss.NewStyle().BorderStyle(lipgloss.RoundedBorder()).BorderForeground(lipgloss.Color("#80abc7")).Padding(4)
+	taskStyle      = lipgloss.NewStyle().Foreground(lipgloss.Color("#d9d4c5"))
+)
+
 func initialModel() model {
 	ti := textinput.New()
-	ti.Placeholder = "Enter The Task"
+	ti.Placeholder = "Enter New Task"
 	ti.SetVirtualCursor(false)
 	ti.Focus()
 
@@ -79,6 +86,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if m.cursor == 0 {
 				m.tasks = append(m.tasks, task{m.textInput.Value(), false})
 				m.textInput.SetValue("")
+				m.textInput.Placeholder = "Enter New Task"
 			}
 		}
 	}
@@ -104,10 +112,17 @@ func (m model) View() tea.View {
 		if task.marked {
 			mark = "[x]"
 		}
-		s += fmt.Sprintf("\n%s %d. %s %s", c, i+1, mark, task.title)
+		s += fmt.Sprintf("\n%s %s %s", c, mark, task.title)
 	}
 
-	return tea.NewView("TODO" + m.textInput.View() + s + "\n Press CTRL+C to EXIT")
+	content := lipgloss.JoinVertical(
+		lipgloss.Left,
+		"MY TODO LIST",
+		m.textInput.View(),
+		s,
+		"\nPress CTRL+C to EXIT",
+	)
+	return tea.NewView(containerStyle.Render(content))
 }
 
 func main() {
@@ -116,5 +131,4 @@ func main() {
 		fmt.Printf("There has been an err: \n%s", err)
 		os.Exit(1)
 	}
-
 }
